@@ -8,3 +8,5 @@ Open `index.html` in a browser, or serve this folder with any static web host. T
 - `art.js`, `audio.js`: all pictures and sounds, made in code.
 - `net.js`: online play. Both devices run the same game and only exchange button presses.
 - `peerjs.min.js`: [PeerJS](https://peerjs.com) (MIT licence, see `peerjs-LICENSE.txt`), which links the two devices.
+
+Play it here: https://hiddenchamp.github.io/rainbow-forest/
