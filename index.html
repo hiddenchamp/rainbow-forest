@@ -51,7 +51,7 @@ button:focus-visible{outline:4px solid #6fc8f5;outline-offset:2px}
 .panel{background:var(--cream);border:5px solid var(--ink);padding:22px 28px;box-shadow:inset 0 -8px #f9d3e5;max-width:560px}.panel h2{margin:0 0 8px;font-size:34px;line-height:1.1;color:#c93677}.panel p{margin:0 0 14px}
 .sub{margin:22px 0 0;color:#fff;font-weight:600;font-size:clamp(20px,3.4vmin,30px);text-shadow:0 3px var(--ink),2px 0 var(--ink),-2px 0 var(--ink),0 -2px var(--ink)}.parts{margin-top:14px;max-width:860px}
 #pick{background:#5a215055}#pick .panel{max-width:740px}.cols{display:flex;gap:20px;justify-content:center;margin:12px 0}.cols h3{margin:0 0 6px;font-size:22px;color:#d23a7c}.cols [data-pl="1"] h3{color:#2f6fc0}.who{display:grid;justify-items:center;padding:6px 14px 12px!important}.who img{width:69px;height:102px;image-rendering:pixelated}.opt[aria-pressed=true]{background:#ffd0e4;box-shadow:inset 0 0 0 4px var(--pink)}[data-pl="1"] .opt[aria-pressed=true]{background:#cfe5ff;box-shadow:inset 0 0 0 4px #4f9df0}.panel .ctl{margin:6px auto 0;font-size:16px;max-width:290px}#start{padding:10px 44px;font-size:26px}
-#net,#wait{background:#5a215055}#net .panel{min-width:min(520px,92vw)}#nstart{margin:14px 0;align-items:center}#njoin{display:flex;gap:8px;margin:0}#ncode{width:150px;font:600 26px Fredoka,sans-serif;text-align:center;text-transform:uppercase;letter-spacing:3px;border:4px solid var(--ink);background:#fff;color:var(--ink);border-radius:0;-webkit-user-select:text;user-select:text;touch-action:auto}#wait{z-index:5}#nbig{font-weight:600;font-size:64px;letter-spacing:12px;line-height:1.1;color:#2f6fc0;margin:0 0 10px 12px;-webkit-user-select:text;user-select:text}#nmsg{min-height:1.4em}
+#net,#wait{background:#5a215055}#net .panel{min-width:min(520px,92vw)}#nstart{margin:14px 0;align-items:center}#ncode{width:120px;min-height:56px;font:600 26px Fredoka,sans-serif;text-align:center;text-transform:uppercase;letter-spacing:3px;border:4px solid var(--ink);background:#fff;color:var(--ink);border-radius:0;-webkit-user-select:text;user-select:text;touch-action:auto}#wait{z-index:5}#nbig{font-weight:600;font-size:64px;letter-spacing:12px;line-height:1.1;color:#2f6fc0;margin:0 0 10px 12px;-webkit-user-select:text;user-select:text}#nmsg{min-height:1.4em}
 .blue2 .candy{background:#4f9df0!important;box-shadow:inset 0 5px #a9d2ff,inset 0 -6px #2f6fc0!important}
 .scroll{max-height:calc(100vh - 28px - var(--t) - var(--b));max-height:calc(100dvh - 28px - var(--t) - var(--b));overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}.scroll button{touch-action:manipulation}
 #pick .row:last-child{position:sticky;bottom:-10px;background:var(--cream);padding:8px 0 6px;margin-top:6px}#parts,#best,#names{background:#5a215055}#names{z-index:4}.row.end{margin-top:14px}.opt img,.who{touch-action:manipulation}button:disabled{opacity:.45;cursor:default}
@@ -79,13 +79,13 @@ button:focus-visible{outline:4px solid #6fc8f5;outline-offset:2px}
 <div id="parts" class="sheet" hidden><div class="panel scroll"><h2>All parts</h2><p id="psay"></p><div class="row" id="plist"></div><div class="row end"><button class="candy soft" id="pback">Back</button></div></div></div>
 <div id="best" class="sheet" hidden><div class="panel scroll"><h2>Top 10</h2><p id="bsay" role="status"></p><ol class="top10" id="blist"></ol><div class="row end"><button class="candy soft" id="bback">Back</button></div></div></div>
 <div id="pick" class="sheet" hidden><div class="panel scroll"><h2>Who is playing?</h2>
-<div class="row"><button class="candy soft opt" data-n="1">1 player</button><button class="candy soft opt" data-n="2">2 players</button><button class="candy soft opt" id="online">2 iPads online</button></div>
+<div class="row"><button class="candy soft opt" data-n="1">1 player</button><button class="candy soft opt" data-n="2">2 player (same device)</button><button class="candy soft opt" id="online">2 player (online)</button></div>
 <div class="cols"><section data-pl="0"><h3>Player 1</h3><div class="top"><img class="me" alt=""><div><button class="candy soft name"></button><div class="row"><button class="candy soft opt" data-who="girl">Girl</button><button class="candy soft opt" data-who="boy">Boy</button></div></div></div><div class="slots"></div><p class="own"></p><p class="ctl"></p></section><section data-pl="1"><h3>Player 2</h3><div class="top"><img class="me" alt=""><div><button class="candy soft name"></button><div class="row"><button class="candy soft opt" data-who="girl">Girl</button><button class="candy soft opt" data-who="boy">Boy</button></div></div></div><div class="slots"></div><p class="own"></p><p class="ctl"></p></section></div>
 <div class="row"><button class="candy soft" id="back">Back</button><button class="candy" id="start">Start</button></div></div></div>
-<div id="net" class="sheet" hidden><div class="panel scroll"><h2>Play on two iPads</h2>
+<div id="net" class="sheet" hidden><div class="panel scroll"><h2>2 player (online)</h2>
 <div id="n1"><div class="row"><button class="candy soft opt who" id="nwho"><img alt="" id="nme"><span id="nmy"></span></button></div>
-<div class="row" id="nstart"><button class="candy" id="ncreate">Create a game</button><form id="njoin"><input id="ncode" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="CODE" aria-label="Game code"><button class="candy blue" id="njoinb">Join</button></form></div></div>
-<div id="n2" hidden><p>Type this code on the other iPad:</p><div id="nbig"></div></div>
+<form class="row" id="nstart"><input id="ncode" maxlength="3" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="CODE" aria-label="Game code"><button type="button" class="candy" id="ncreate">Create a game</button><button type="button" class="candy blue" id="njoinb">Join</button></form></div>
+<div id="n2" hidden><p>Type this code on the other iPad and tap Join:</p><div id="nbig"></div></div>
 <p id="nmsg" role="status"></p><div class="row"><button class="candy soft" id="nback">Back</button><button class="candy" id="ngo" hidden>Start</button></div></div></div>
 <div id="wait" class="sheet" hidden><div class="panel"><h2 id="wtext">Waiting for the other player...</h2><p>The game goes on as soon as they are back.</p><div class="row" id="wbtn" hidden><button class="candy" id="walone">Play on alone</button><button class="candy soft" id="whome">Title screen</button></div></div></div>
 <div id="pause" class="sheet" hidden><div class="panel"><h2>Paused</h2><p id="keys"></p><div class="row"><button class="candy" id="resume">Keep playing</button><button class="candy soft" id="again">Restart this part</button><button class="candy soft" id="home">Title screen</button></div></div></div>
@@ -94,11 +94,11 @@ button:focus-visible{outline:4px solid #6fc8f5;outline-offset:2px}
 <form id="nform"><input id="nname" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="New name" aria-label="New name"><button class="candy" id="nok">OK</button></form><p id="nsay" role="status"></p><p class="ctl">A nickname is best. Each name is for one player only.</p>
 <div class="row end"><button class="candy soft" id="nerase">Delete a name</button><button class="candy soft" id="nclose">Back</button></div></div></div>
 <div id="top"><button class="candy soft" id="snd" aria-label="Sound"><svg viewBox="0 0 12 12"><path d="M1 4h2V3h1V2h2v8H4V9H3V8H1z"/><path id="waves" d="M8 4h1v4H8zM10 2h1v8h-1z"/><path id="nowaves" d="M8 4h1v1h1v1h1V5h1V4h0v1h-1v2h1v1h-1V7h-1v1H8V7h1V5H8z" hidden/></svg></button><button class="candy soft" id="pz" aria-label="Pause" hidden><svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg></button></div>
-<script src="art.js?v=4"></script>
-<script src="audio.js?v=4"></script>
+<script src="art.js?v=5"></script>
+<script src="audio.js?v=5"></script>
 <script src="peerjs.min.js"></script>
-<script src="board.js?v=4"></script>
-<script src="net.js?v=4"></script>
-<script src="game.js?v=4"></script>
+<script src="board.js?v=5"></script>
+<script src="net.js?v=5"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>

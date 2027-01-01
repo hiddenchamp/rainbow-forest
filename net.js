@@ -19,7 +19,7 @@ const peerLink = (code, host, on) => {
 };
 
 const NET = (() => {
-  const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ', FRAME = 1000 / 60, VERSION = 4;
+  const FRAME = 1000 / 60, VERSION = 5;
   const pad = { l: 0, r: 0, u: 0, d: 0, j: 0, jp: 0, next: 0, key: 0, wand: 0, cmd: 0 };
   const my = Math.random().toString(36).slice(2); // Lets a dropped player back in
   let link = null, host = false, up = false, code = '', team = [null, null], friend = null, rtt = 120, pings = [], beat = 0;
@@ -39,13 +39,12 @@ const NET = (() => {
       busy: () => up && performance.now() - lastIn < 6000,
       ready: () => { say('Waiting for the other player...'); $('n2').hidden = false; $('nbig').textContent = code; },
       open: () => { up = true; lastIn = performance.now(); send({ t: 'hi', v: VERSION, id: my, p: team[h ? 0 : 1], w: natural() }); },
-      data: got, shut: why => { up = false; if (N.on) return; if (why === 'taken') return open(newCode(), true); $('ngo').hidden = true; friend = host ? null : friend;
-        if (why === 'lost') say(host ? 'The other player left. Waiting for them to come back...' : 'Lost the connection. Trying again...'); else { say({ nogame: 'No game with that code. Check the letters and try again.', old: 'This browser cannot play online.', offline: 'Cannot reach the internet. Check the Wi-Fi and try again.' }[why] || 'Something went wrong. Try again.'); shut(); steps(true); } }
+      data: got, shut: why => { up = false; if (N.on) return; $('ngo').hidden = true; friend = host ? null : friend;
+        if (why === 'lost') say(host ? 'The other player left. Waiting for them to come back...' : 'Lost the connection. Trying again...'); else { say({ taken: `Somebody is already using the code ${code}. Choose 3 other letters.`, nogame: 'No game with that code. Check the letters and try again.', old: 'This browser cannot play online.', offline: 'Cannot reach the internet. Check the Wi-Fi and try again.' }[why] || 'Something went wrong. Try again.'); shut(); steps(true); } }
     });
     clearInterval(beat); beat = setInterval(() => { if (up) send({ t: 'ping', s: performance.now() }); }, 700);
   }
   const peerOrTest = (c, h, on) => (window.TEST_LINK || peerLink)(c, h, on);
-  const newCode = () => Array.from({ length: 5 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
   function shut() { clearInterval(beat); if (link) { const l = link; link = null; l.send({ t: 'bye' }); setTimeout(() => l.close(), 150); } up = false; }
   const say = t => { $('nmsg').textContent = t; }, steps = first => { $('nstart').hidden = !first; $('n2').hidden = true; $('ngo').hidden = true; };
   function lobby() {
@@ -125,9 +124,12 @@ const NET = (() => {
   N.menu = () => {
     $('pick').hidden = true; $('net').hidden = false; friend = null; host = false; steps(true); say(''); const draw = () => { const p = profile(0); team = [p, p]; $('nme').src = face(p.who, p.wear); $('nmy').textContent = p.name; }; draw();
     $('nwho').onclick = () => { if (!link) askName(0, draw); };
-    $('ncreate').onclick = () => { steps(false); say('Making a game...'); open(newCode(), true); };
-    $('njoin').onsubmit = e => { e.preventDefault(); const c = $('ncode').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) return say('The code has 5 letters.'); $('ncode').blur(); steps(false); say('Looking for the game...'); open(c, false); };
-    $('ngo').onclick = () => launch(chosen); $('nback').onclick = () => { if (link) { shut(); steps(true); say(''); friend = null; } else home(); };
+    // Both buttons use the code that is typed in
+    const withCode = f => () => { const c = $('ncode').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 3) { say('First type a code with 3 letters.'); return $('ncode').focus(); } $('ncode').blur(); steps(false); f(c); };
+    $('ncode').oninput = () => { const v = $('ncode').value, c = v.toUpperCase().replace(/[^A-Z]/g, ''); if (c !== v) $('ncode').value = c; }; $('nstart').onsubmit = e => { e.preventDefault(); $('ncode').blur(); say('Now tap Create a game or Join.'); };
+    $('ncreate').onclick = withCode(c => { say('Making a game...'); open(c, true); }); $('njoinb').onclick = withCode(c => { say('Looking for the game...'); open(c, false); });
+    say('Choose 3 letters. Use the same ones on both iPads.');
+    $('ngo').onclick = () => launch(chosen); $('nback').onclick = () => { if (link) { shut(); steps(true); say('Choose 3 letters. Use the same ones on both iPads.'); friend = null; } else home(); };
     $('walone').onclick = N.alone; $('whome').onclick = () => home();
   };
   return N;
