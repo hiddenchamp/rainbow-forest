@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sophie's Rainbow Forest</title>
+<meta name="claude:search" content="A pastel pixel art platform game for children. The player guides Sophie through a pink candy forest, flies a unicorn through the clouds, escapes a zombie queen at night, has a tea party, flies to the stars on a winged dog and visits a ghost queen. One or two players on one screen, as Sophie or Mark. Works with touch buttons on a tablet or with a keyboard. Side-scrolling jump and run adventure in a blocky style.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Pixelify+Sans:wght@700&display=swap">
+<style>
+:root{--pink:#ff6fa5;--ink:#5a2150;--cream:#fff6fb;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#ffc6de;color-scheme:light}
+body{position:fixed;inset:0;font:500 20px/1.35 Fredoka,ui-rounded,"Trebuchet MS",sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas#c{position:absolute;left:0;top:0;image-rendering:pixelated;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:none}
+button:focus-visible{outline:4px solid #6fc8f5;outline-offset:2px}
+[hidden]{display:none!important}
+.candy{border:4px solid var(--ink);background:var(--pink);color:#fff;font-weight:600;padding:10px 26px;min-height:56px;box-shadow:inset 0 5px #ffb0cf,inset 0 -6px #d94a85}
+.candy:active,.held{transform:translateY(3px);filter:brightness(1.12)}
+.soft{background:var(--cream);color:var(--ink);box-shadow:inset 0 -6px #f6c9de}
+#hud{position:absolute;top:calc(12px + var(--t));left:calc(14px + var(--l));display:flex;gap:14px;align-items:center;pointer-events:none}
+#hearts{display:flex;gap:3px}#hearts img{width:35px;height:33px;image-rendering:pixelated}
+#count{display:flex;gap:6px;align-items:center;font-size:26px;font-weight:700;color:#fff;text-shadow:0 3px var(--ink),2px 0 var(--ink),-2px 0 var(--ink),0 -2px var(--ink)}#count img{height:30px;image-rendering:pixelated}
+#top{position:absolute;top:calc(10px + var(--t));right:calc(12px + var(--r));display:flex;gap:8px}
+#top button{width:48px;height:48px;padding:0;min-height:0;display:grid;place-items:center}#top svg{width:26px;height:26px;fill:currentColor;shape-rendering:crispEdges}
+#bar{position:absolute;left:50%;top:calc(70px + var(--t));transform:translateX(-50%);width:min(340px,60vw);text-align:center;font-weight:700;color:#fff;text-shadow:0 2px var(--ink),2px 0 var(--ink),-2px 0 var(--ink)}
+#bar div{height:20px;border:4px solid var(--ink);background:#fff}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff6f91,#ffe066,#8fe388,#6fc8f5,#a58bf0)}
+#hint{position:absolute;left:50%;top:calc(74px + var(--t));transform:translateX(-50%);max-width:min(560px,88vw);background:var(--cream);border:4px solid var(--ink);padding:8px 18px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;width:max-content}
+#hint.on{opacity:1}
+#card{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;color:#fff;font-weight:700;font-size:clamp(34px,7vw,64px);line-height:1.05;text-shadow:0 5px var(--ink),3px 0 var(--ink),-3px 0 var(--ink),0 -3px var(--ink)}#card small{font-size:.5em;color:#ffe27a}
+#card.on{opacity:1}
+#talk{position:absolute;left:50%;bottom:calc(18px + var(--b));transform:translateX(-50%);width:min(720px,calc(100vw - 28px));background:var(--cream);border:5px solid var(--ink);padding:14px 18px 14px 14px;display:flex;gap:16px;align-items:center;text-align:left;box-shadow:inset 0 -8px #f9d3e5;font-size:22px;cursor:pointer;min-height:116px}
+#talk canvas{width:84px;height:84px;flex:none;background:#ffc0da;border:4px solid var(--ink);image-rendering:pixelated}
+#talk b{display:block;color:#c93677}#talk p{margin:0;flex:1}#talk svg{width:24px;height:24px;flex:none;fill:var(--pink);animation:bob .7s steps(2) infinite}
+@keyframes bob{50%{transform:translateX(5px)}}
+.tc{position:absolute;bottom:calc(20px + var(--b));left:calc(20px + var(--l));right:calc(20px + var(--r));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;opacity:.86;--z:clamp(74px,11vmin,104px)}
+.tc>*{pointer-events:auto;touch-action:none}.pad{display:flex;gap:10px}
+.pad .candy,.jb{width:var(--z);height:var(--z);display:grid;place-items:center;padding:0;min-height:0}.jb{width:calc(var(--z)*1.22);height:calc(var(--z)*1.22)}
+.tc svg{width:52%;fill:#fff;shape-rendering:crispEdges;pointer-events:none}
+.duo{--z:clamp(44px,min(9.5vw,17vh),96px);gap:12px}.duo .jb{width:var(--z);height:var(--z)}#t1.duo{right:auto}#t2.duo{left:auto}
+#t2 .candy,.blue{background:#4f9df0;box-shadow:inset 0 5px #a9d2ff,inset 0 -6px #2f6fc0}
+.sheet{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px}
+.sheet h1{margin:0;font-family:"Pixelify Sans",ui-rounded,sans-serif;color:#fff;font-size:clamp(44px,10.5vmin,104px);line-height:.95;font-weight:700;text-shadow:0 6px #d94a85,0 10px var(--ink),4px 0 var(--ink),-4px 0 var(--ink),0 -4px var(--ink),4px 6px var(--ink),-4px 6px var(--ink)}
+#title{justify-content:space-between;padding-top:calc(7vh + var(--t));padding-bottom:calc(4vh + var(--b))}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#go{font-size:34px;padding:12px 58px}.row .soft{font-size:19px;padding:8px 16px;min-height:52px}
+.panel{background:var(--cream);border:5px solid var(--ink);padding:22px 28px;box-shadow:inset 0 -8px #f9d3e5;max-width:560px}.panel h2{margin:0 0 8px;font-size:34px;line-height:1.1;color:#c93677}.panel p{margin:0 0 14px}
+.sub{margin:22px 0 0;color:#fff;font-weight:600;font-size:clamp(20px,3.4vmin,30px);text-shadow:0 3px var(--ink),2px 0 var(--ink),-2px 0 var(--ink),0 -2px var(--ink)}.parts{margin-top:14px;max-width:860px}
+#pick{background:#5a215055}#pick .panel{max-width:680px}.cols{display:flex;gap:20px;justify-content:center;margin:12px 0}.cols h3{margin:0 0 6px;font-size:22px;color:#d23a7c}.cols [data-pl="1"] h3{color:#2f6fc0}.who{display:grid;justify-items:center;padding:6px 14px 12px!important}.who img{width:92px;height:104px;image-rendering:pixelated}.opt[aria-pressed=true]{background:#ffd0e4;box-shadow:inset 0 0 0 4px var(--pink)}[data-pl="1"] .opt[aria-pressed=true]{background:#cfe5ff;box-shadow:inset 0 0 0 4px #4f9df0}.panel .ctl{margin:8px auto 0;font-size:17px;max-width:270px}#start{padding:10px 44px;font-size:26px}
+#net,#wait{background:#5a215055}#net .panel{min-width:min(520px,92vw)}#nstart{margin:14px 0;align-items:center}#njoin{display:flex;gap:8px;margin:0}#ncode{width:150px;font:600 26px Fredoka,sans-serif;text-align:center;text-transform:uppercase;letter-spacing:3px;border:4px solid var(--ink);background:#fff;color:var(--ink);border-radius:0;-webkit-user-select:text;user-select:text;touch-action:auto}#wait{z-index:5}#nbig{font-weight:600;font-size:64px;letter-spacing:12px;line-height:1.1;color:#2f6fc0;margin:0 0 10px 12px;-webkit-user-select:text;user-select:text}#nmsg{min-height:1.4em}
+.blue2 .candy{background:#4f9df0!important;box-shadow:inset 0 5px #a9d2ff,inset 0 -6px #2f6fc0!important}
+#pause{background:#5a215077}#end{justify-content:flex-start;padding-top:calc(76px + var(--t))}
+@media(max-height:480px){.who img{width:46px;height:52px}.cols{margin:6px 0;gap:12px}.who{padding:2px 10px 8px!important}.panel h2{font-size:24px}.panel .ctl{font-size:14px;margin-top:4px}.cols h3{font-size:17px;margin:0}.sub{margin-top:10px;font-size:18px}.row .soft{font-size:16px;padding:4px 10px;min-height:44px}#pick{padding:6px}#start{font-size:20px;padding:4px 30px;min-height:44px}#title{padding-top:16px;padding-bottom:12px}.sheet h1{font-size:48px}#go{font-size:26px;padding:6px 44px}#talk{min-height:84px;font-size:18px;padding:8px 14px 12px 10px}#talk canvas{width:60px;height:60px}.panel{padding:10px 18px}#end{padding-top:56px}}
+@media(max-width:560px){.who img{width:56px;height:63px}.who{padding:4px 6px 10px!important}.cols{gap:10px}.cols .row{gap:6px}.panel{padding:16px 12px}#hearts img{width:26px;height:24px}#count{font-size:20px}#talk{font-size:18px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden><div id="hearts" role="img" aria-label="Hearts"></div><div id="count"><img alt="Sweets" id="cicon"><span id="num">0</span></div></div>
+<div id="bar" hidden><span id="barname"></span><div><i id="fill"></i></div></div>
+<div id="hint" role="status"></div>
+<div id="card"></div>
+<div class="tc" id="t1" hidden><div class="pad"><div class="candy"><svg viewBox="0 0 8 8"><path d="M5 0h2v8H5V7H4V6H3V5H2V3h1V2h1V1h1z"/></svg></div><div class="candy"><svg viewBox="0 0 8 8"><path d="M3 0H1v8h2V7h1V6h1V5h1V3H5V2H4V1H3z"/></svg></div></div><div class="candy jb"><svg viewBox="0 0 8 8"><path d="M3 1h2v1h1v1h1v1h1v2H5v2H3V6H0V4h1V3h1V2h1z"/></svg></div></div>
+<div class="tc" id="t2" hidden><div class="pad"><div class="candy"><svg viewBox="0 0 8 8"><path d="M5 0h2v8H5V7H4V6H3V5H2V3h1V2h1V1h1z"/></svg></div><div class="candy"><svg viewBox="0 0 8 8"><path d="M3 0H1v8h2V7h1V6h1V5h1V3H5V2H4V1H3z"/></svg></div></div><div class="candy jb"><svg viewBox="0 0 8 8"><path d="M3 1h2v1h1v1h1v1h1v2H5v2H3V6H0V4h1V3h1V2h1z"/></svg></div></div>
+<div id="talk" hidden><canvas id="face" width="28" height="28"></canvas><p><b id="who"></b><span id="line"></span></p><svg viewBox="0 0 8 8"><path d="M2 0h1v1h1v1h1v1h1v2H5v1H4v1H3v1H2z"/></svg></div>
+<div id="title" class="sheet"><div><h1>Sophie's<br>Rainbow Forest</h1><p class="sub">with Mark, the brave sidekick</p></div><div><div class="row"><button class="candy" id="go">Play</button></div><div class="row parts"><button class="candy soft" data-part="1">1 Candy forest</button><button class="candy soft" data-part="2">2 Unicorn ride</button><button class="candy soft" data-part="3">3 Zombie night</button><button class="candy soft" data-part="4">4 Tea party</button><button class="candy soft" data-part="5">5 Ghost queen</button></div></div></div>
+<div id="pick" class="sheet" hidden><div class="panel"><h2>Who is playing?</h2>
+<div class="row"><button class="candy soft opt" data-n="1">1 player</button><button class="candy soft opt" data-n="2">2 players</button><button class="candy soft opt" id="online">2 iPads online</button></div>
+<div class="cols"><section data-pl="0"><h3>Player 1</h3><div class="row"><button class="candy soft opt who" data-who="sophie"><img alt="">Sophie</button><button class="candy soft opt who" data-who="mark"><img alt="">Mark</button></div><p class="ctl"></p></section><section data-pl="1"><h3>Player 2</h3><div class="row"><button class="candy soft opt who" data-who="sophie"><img alt="">Sophie</button><button class="candy soft opt who" data-who="mark"><img alt="">Mark</button></div><p class="ctl"></p></section></div>
+<div class="row"><button class="candy soft" id="back">Back</button><button class="candy" id="start">Start</button></div></div></div>
+<div id="net" class="sheet" hidden><div class="panel"><h2>Play on two iPads</h2>
+<div id="n1"><p>Who are you?</p><div class="row" id="nwho"><button class="candy soft opt who" data-who="sophie"><img alt="">Sophie</button><button class="candy soft opt who" data-who="mark"><img alt="">Mark</button></div>
+<div class="row" id="nstart"><button class="candy" id="ncreate">Create a game</button><form id="njoin"><input id="ncode" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="CODE" aria-label="Game code"><button class="candy blue" id="njoinb">Join</button></form></div></div>
+<div id="n2" hidden><p>Type this code on the other iPad:</p><div id="nbig"></div></div>
+<p id="nmsg" role="status"></p><div class="row"><button class="candy soft" id="nback">Back</button><button class="candy" id="ngo" hidden>Start</button></div></div></div>
+<div id="wait" class="sheet" hidden><div class="panel"><h2 id="wtext">Waiting for the other player...</h2><p>The game goes on as soon as they are back.</p><div class="row" id="wbtn" hidden><button class="candy" id="walone">Play on alone</button><button class="candy soft" id="whome">Title screen</button></div></div></div>
+<div id="pause" class="sheet" hidden><div class="panel"><h2>Paused</h2><p id="keys"></p><div class="row"><button class="candy" id="resume">Keep playing</button><button class="candy soft" id="again">Restart this part</button><button class="candy soft" id="home">Title screen</button></div></div></div>
+<div id="end" class="sheet" hidden><div class="panel"><h2>The biggest party ever!</h2><p id="stats"></p><p>Everyone is here and everyone is friends. The end!</p><div class="row"><button class="candy" id="replay">Play again</button></div></div></div>
+<div id="top"><button class="candy soft" id="snd" aria-label="Sound"><svg viewBox="0 0 12 12"><path d="M1 4h2V3h1V2h2v8H4V9H3V8H1z"/><path id="waves" d="M8 4h1v4H8zM10 2h1v8h-1z"/><path id="nowaves" d="M8 4h1v1h1v1h1V5h1V4h0v1h-1v2h1v1h-1V7h-1v1H8V7h1V5H8z" hidden/></svg></button><button class="candy soft" id="pz" aria-label="Pause" hidden><svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg></button></div>
+<script src="art.js"></script>
+<script src="audio.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="net.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
