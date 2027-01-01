@@ -4,7 +4,7 @@
 // How two devices find each other. Each link calls on.open(), on.data(message) and on.shut(reason), and has send() and close().
 // To use another connection service, replace peerLink.
 const peerLink = (code, host, on) => {
-  const id = 'sophies-rainbow-forest-' + code, opts = window.PEER_OPTS || {}; let peer, conn, dead = false, timer;
+  const id = 'rainbow-forest-game-' + code, opts = window.PEER_OPTS || {}; let peer, conn, dead = false, timer;
   const use = c => { c.on('open', () => { if (dead) return; if (conn && conn !== c) conn.close(); conn = c; on.open(); }); c.on('data', m => { if (c === conn && !dead) on.data(m); }); c.on('close', () => { if (c === conn) { conn = null; if (!dead) { on.shut('lost'); retry(); } } }); c.on('error', () => c.close()); };
   const retry = () => { if (host || dead) return; clearTimeout(timer); timer = setTimeout(() => { if (conn || dead) return; if (peer.destroyed) return make(); if (peer.disconnected) peer.reconnect(); else use(peer.connect(id, { serialization: 'json' })); retry(); }, 2500); };
   const make = () => {
@@ -19,13 +19,15 @@ const peerLink = (code, host, on) => {
 };
 
 const NET = (() => {
-  const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ', FRAME = 1000 / 60, WHO = ['sophie', 'mark'], VERSION = 3;
+  const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ', FRAME = 1000 / 60, VERSION = 4;
   const pad = { l: 0, r: 0, u: 0, d: 0, j: 0, jp: 0, next: 0, key: 0, wand: 0, cmd: 0 };
   const my = Math.random().toString(36).slice(2); // Lets a dropped player back in
-  let link = null, host = false, up = false, code = '', who = ['sophie', 'mark'], friend = null, rtt = 120, pings = [], beat = 0;
+  let link = null, host = false, up = false, code = '', team = [null, null], friend = null, rtt = 120, pings = [], beat = 0;
   let sid = 0, n = 0, mine = [], theirs = [], acked = 0, theirBuf = 0, lastIn = 0, lastOut = 0, waitSince = 0, hashes = {}, lastFix = 0, keep = null, otherW = 336;
-  const N = { on: false, me: 0, W: 336, pad, leave, release, run, cmd: c => { pad.cmd = c; }, stalled: () => waitSince && performance.now() - waitSince > 900, debug: () => ({ n, sid, rtt, buf: theirs.length - n, hashes }) };
-  const send = m => link && link.send(m), int = (v, a, b, d = a) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.floor(v))) : d, hero = w => WHO.includes(w) ? w : 'sophie';
+  const N = { on: false, me: 0, W: 336, pad, leave, release, run, dress: () => { if (!N.on) return; const p = profile(0); if (p) { team[N.me] = p; send({ t: 'me', p }); } }, cmd: c => { pad.cmd = c; }, stalled: () => waitSince && performance.now() - waitSince > 900, debug: () => ({ n, sid, rtt, buf: theirs.length - n, hashes }) };
+  const send = m => link && link.send(m), int = (v, a, b, d = a) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.floor(v))) : d;
+  // What the other device says about its player is checked before use
+  const person1 = p => { p = p && typeof p === 'object' ? p : {}; return { name: tidyName(typeof p.name === 'string' ? p.name.slice(0, 40) : '') || 'Friend', who: p.who === 'boy' ? 'boy' : 'girl', wear: wearable(p.wear) }; };
   function release() { for (const k of ['l', 'r', 'u', 'd', 'j']) pad[k] = 0; }
   const clear = () => { release(); pad.jp = pad.next = pad.key = pad.wand = pad.cmd = 0; };
   const natural = () => { const d = Math.min(devicePixelRatio || 1, 3), k = Math.max(1, Math.floor(Math.min(innerWidth * d / 270, innerHeight * d / 216))); return Math.ceil(innerWidth * d / k); };
@@ -36,7 +38,7 @@ const NET = (() => {
     link = peerOrTest(c, h, {
       busy: () => up && performance.now() - lastIn < 6000,
       ready: () => { say('Waiting for the other player...'); $('n2').hidden = false; $('nbig').textContent = code; },
-      open: () => { up = true; lastIn = performance.now(); send({ t: 'hi', v: VERSION, id: my, who: who[h ? 0 : 1], w: natural() }); },
+      open: () => { up = true; lastIn = performance.now(); send({ t: 'hi', v: VERSION, id: my, p: team[h ? 0 : 1], w: natural() }); },
       data: got, shut: why => { up = false; if (N.on) return; if (why === 'taken') return open(newCode(), true); $('ngo').hidden = true; friend = host ? null : friend;
         if (why === 'lost') say(host ? 'The other player left. Waiting for them to come back...' : 'Lost the connection. Trying again...'); else { say({ nogame: 'No game with that code. Check the letters and try again.', old: 'This browser cannot play online.', offline: 'Cannot reach the internet. Check the Wi-Fi and try again.' }[why] || 'Something went wrong. Try again.'); shut(); steps(true); } }
     });
@@ -47,7 +49,9 @@ const NET = (() => {
   function shut() { clearInterval(beat); if (link) { const l = link; link = null; l.send({ t: 'bye' }); setTimeout(() => l.close(), 150); } up = false; }
   const say = t => { $('nmsg').textContent = t; }, steps = first => { $('nstart').hidden = !first; $('n2').hidden = true; $('ngo').hidden = true; };
   function lobby() {
-    who[host ? 1 : 0] = friend; const f = NAMES[friend]; say(host ? `${f} is here! Press Start when you are both ready.` : `You are in! ${f} will press Start.`);
+    team[host ? 1 : 0] = friend; const f = friend.name;
+    if (keyOf(f) === keyOf(team[host ? 0 : 1].name)) { $('n2').hidden = true; $('ngo').hidden = true; return say(`Both players are called ${f}. One of you has to go back and choose another name.`); }
+    say(host ? `${f} is here! Press Start when you are both ready.` : `You are in! ${f} will press Start.`);
     $('n2').hidden = true; $('ngo').hidden = !host; $('ngo').textContent = `Start part ${chosen}`;
   }
 
@@ -58,10 +62,10 @@ const NET = (() => {
     if (m.t === 'full') { say('That game already has two players.'); shut(); return steps(true); }
     if (m.t === 'hi') {
       if (m.v !== VERSION) { say('The two iPads have different versions of the game. Reload the page on both.'); return; }
-      friend = hero(m.who); otherW = int(m.w, 270, 520, 336); const back = m.id === peerId; peerId = m.id;
-      if (!N.on) return lobby(); if (host && !back) { who[1] = friend; launch(G.part); } return;
+      friend = person1(m.p); otherW = int(m.w, 270, 520, 336); const back = m.id === peerId; peerId = m.id;
+      if (!N.on) return lobby(); if (host && !back) { team[1] = friend; launch(G.part); } return;
     }
-    if (m.t === 'who' && !N.on && friend) { friend = hero(m.who); return lobby(); }
+    if (m.t === 'me') { if (N.on) team[host ? 1 : 0] = person1(m.p); return; }
     if (m.t === 'bye') { if (N.on) { gone = true; } else if (host) { friend = null; say('The other player left. Waiting for somebody to join...'); $('n2').hidden = false; $('ngo').hidden = true; } else { say('The other player closed the game.'); shut(); steps(true); } return; }
     if (m.t === 'start' && !host) { if (m.sid !== sid) begin2(m); return; }
     if (m.t === 'i' && N.on && m.sid === sid && Array.isArray(m.d)) {
@@ -72,27 +76,28 @@ const NET = (() => {
   let peerId = '', gone = false, lastStart = null;
 
   // ---------- Starting ----------
-  function launch(part) {
-    const fresh = !N.on; lastStart = { t: 'start', sid: Math.floor(Math.random() * 1e9) + 1, seed: Math.floor(Math.random() * 1e9), part, who: [...who], w: Math.round((natural() + otherW) / 2), c: fresh ? {} : { candy: G.candy, cups: G.cups, friends: G.friends, pets: [...G.pets] } };
+  function launch(part, anew) {
+    const fresh = !N.on || anew, s = G.snap || {}, rounds = store.get().rounds || {}, k = team.map(p => keyOf(p.name)).sort().join('+');
+    lastStart = { t: 'start', sid: Math.floor(Math.random() * 1e9) + 1, seed: Math.floor(Math.random() * 1e9), part, team, w: Math.round((natural() + otherW) / 2), round: fresh ? cleanRound(rounds[k]) : G.round, c: fresh ? {} : { candy: s.candy, cups: s.cups, friends: s.friends, pets: s.pets } };
     send(lastStart); begin2(lastStart);
   }
   function begin2(m) {
-    if (!N.on) keep = { np: G.np, who: [...G.who] }; const c = m.c || {};
-    sid = m.sid; n = 0; acked = 0; theirs = []; hashes = {}; waitSince = 0; gone = false; who = [0, 1].map(i => hero(m.who && m.who[i])); N.on = true; N.me = host ? 0 : 1; N.W = int(m.w, 270, 520, 336);
+    if (!N.on) keep = { np: G.np }; const c = m.c || {};
+    sid = m.sid; n = 0; acked = 0; theirs = []; hashes = {}; waitSince = 0; gone = false; team = [0, 1].map(i => person1(m.team && m.team[i])); N.on = true; N.me = host ? 0 : 1; N.W = int(m.w, 270, 520, 336);
     mine = Array(window.TEST_DELAY || Math.max(5, Math.min(18, Math.round(rtt / 2 / FRAME) + 4))).fill(0); clear();
-    for (const id of ['title', 'pick', 'net', 'end', 'wait']) $(id).hidden = true; if (document.activeElement) document.activeElement.blur(); Snd.wake();
-    resize(); pause(false); calm(); G.np = 2; G.who = [...who]; G.t = 0; G.fade = 1; G.fadeTo = null; sweetN = 0; simRng = rng(int(m.seed, 0, 1e9)); fix(c);
-    G.pets = Array.isArray(c.pets) ? c.pets.filter(p => typeof p === 'string' && Object.hasOwn(A.pets, p)).slice(0, 8) : []; inSim = true; const all = { pets: G.pets }; playPart(int(m.part, 1, 5)); carry({ ...c, pets: all.pets }); inSim = false;
+    for (const id of [...SHEETS, 'wait']) $(id).hidden = true; if (document.activeElement) document.activeElement.blur(); Snd.wake();
+    resize(); pause(false); calm(); G.np = 2; G.names = team.map(p => p.name); G.who = team.map(p => p.who); G.wear = team.map(p => p.wear); G.round = cleanRound(m.round); G.t = 0; G.fade = 1; G.fadeTo = null; sweetN = 0; simRng = rng(int(m.seed, 0, 1e9)); fix(c);
+    G.pets = Array.isArray(c.pets) ? c.pets.filter(p => typeof p === 'string' && Object.hasOwn(A.pets, p)).slice(0, 8) : []; inSim = true; const all = { pets: G.pets }; playPart(int(m.part, 1, PARTS.length)); carry({ ...c, pets: all.pets }); inSim = false;
     hint(`You are ${heroName(N.me)}, with the ${N.me ? 'blue' : 'pink'} arrow.`, 200);
   }
-  const carry = c => { if (G.part === 1) return; fix(c); G.pets = c.pets || []; if (G.part === 2) G.friends = 0; if (G.part === 4) G.cups = 0; }; // What was collected in the parts before
+  const carry = c => { if (G.part > 1) { fix(c); G.pets = c.pets || []; if (partId() === 'sky') G.friends = 0; if (partId() === 'tea') G.cups = 0; } mark(); }; // What was collected in the parts before
   const fix = c => { G.candy = int(c.candy, 0, 99999, 0); G.cups = int(c.cups, 0, 6, 0); G.friends = int(c.friends, 0, 5, 0); };
 
   // ---------- Playing in step ----------
   const pack = () => { const w = Math.min(255, Math.round(pad.wand)), v = pad.l | pad.r << 1 | pad.u << 2 | pad.d << 3 | pad.j << 4 | (pad.jp ? 32 : 0) | pad.next << 6 | pad.key << 7 | w << 8 | pad.cmd << 16; pad.jp = pad.next = pad.key = pad.cmd = pad.wand = 0; return v; };
   function apply(v, i) {
     const k = K[i]; k.l = v & 1; k.r = v >> 1 & 1; k.u = v >> 2 & 1; k.d = v >> 3 & 1; k.j = v >> 4 & 1; if (v & 32) k.jp = 8; const c = v >> 16 & 15;
-    if (c === 1) pause(true); else if (c === 2) pause(false); else if (c === 3) { pause(false); go(() => playPart(G.part)); } else if (c === 4 && !$('end').hidden) { $('end').hidden = true; go(() => { G.candy = G.cups = G.friends = 0; G.pets = []; playPart(1); }); }
+    if (c === 1) pause(true); else if (c === 2) pause(false); else if (c === 3) { pause(false); go(redo); } else if (c === 4 && !$('end').hidden) { $('end').hidden = true; if (host) setTimeout(() => launch(1, true), 0); }
     if (G.paused) return; if (v & 64) nextLine(); if (v & 128 && G.scene.key) G.scene.key(); if (v >> 8 & 255 && G.scene.add) G.scene.add(v >> 8 & 255);
   }
   function run(acc) {
@@ -112,14 +117,14 @@ const NET = (() => {
   }
 
   // ---------- Leaving ----------
-  function leave() { shut(); $('wait').hidden = true; if (!N.on) return; N.on = false; sid = 0; clear(); if (keep) { G.np = keep.np; G.who = keep.who; } resize(); }
-  N.alone = () => { const part = G.part, me = who[N.me], c = { candy: G.candy, cups: G.cups, friends: G.friends, pets: G.pets }; leave(); G.np = 1; G.who = [me, G.who[1] || 'mark']; pause(false); calm(); go(() => { playPart(part); carry(c); }); };
+  function leave() { shut(); $('wait').hidden = true; if (!N.on) return; N.on = false; sid = 0; clear(); if (keep) G.np = keep.np; dressUp(); resize(); }
+  N.alone = () => { const part = G.part, s = G.snap || {}, c = { candy: s.candy, cups: s.cups, friends: s.friends, pets: [...(s.pets || [])] }; leave(); G.np = 1; loadRound(); pause(false); calm(); go(() => { playPart(part); carry(c); }); };
 
   // ---------- The menu ----------
   N.can = () => !!window.RTCPeerConnection && typeof Peer !== 'undefined' && !/claude/.test(location.hostname);
   N.menu = () => {
-    $('pick').hidden = true; $('net').hidden = false; who = [G.who[0], G.who[0]]; friend = null; steps(true); say(''); const draw = () => document.querySelectorAll('#nwho .who').forEach(b => b.setAttribute('aria-pressed', b.dataset.who === who[host ? 0 : 1])); host = false; draw();
-    document.querySelectorAll('#nwho .who').forEach(b => b.onclick = () => { const w = b.dataset.who; if (link) { who[host ? 0 : 1] = w; send({ t: 'who', who: w }); } else who = [w, w]; b.blur(); Snd.play('candy'); draw(); });
+    $('pick').hidden = true; $('net').hidden = false; friend = null; host = false; steps(true); say(''); const draw = () => { const p = profile(0); team = [p, p]; $('nme').src = face(p.who, p.wear); $('nmy').textContent = p.name; }; draw();
+    $('nwho').onclick = () => { if (!link) askName(0, draw); };
     $('ncreate').onclick = () => { steps(false); say('Making a game...'); open(newCode(), true); };
     $('njoin').onsubmit = e => { e.preventDefault(); const c = $('ncode').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) return say('The code has 5 letters.'); $('ncode').blur(); steps(false); say('Looking for the game...'); open(c, false); };
     $('ngo').onclick = () => launch(chosen); $('nback').onclick = () => { if (link) { shut(); steps(true); say(''); friend = null; } else home(); };

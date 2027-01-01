@@ -1,4 +1,4 @@
-// Pixel art for Sophie's Rainbow Forest. Every picture is drawn in code, pixel by pixel.
+// Pixel art for the Rainbow Forest. Every picture is drawn in code, pixel by pixel.
 const mix = (a, b, t) => {
   const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
@@ -63,11 +63,11 @@ const make = (w, h, fn, s, k) => { const p = new Px(w, h, s); fn(p); return p.ou
 const paint = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return c; };
 
 // ---------- People ----------
-const SOPHIE = {
+const GIRL = {
   hair: ['#bd8430', '#dfab42', '#f6cf63', '#ffe996'], skin: ['#e09a78', '#f6bb95', '#ffd3b0'], dress: ['#dd6fa4', '#f593c0', '#ffb5d6'],
   hearts: ['#7cc7ff', '#b48cf2', '#ffe27a', '#ffffff', '#ff5d8f'], shoe: '#ff6fa5', belt: '#b48cf2', eye: '#2f7be0', lash: '#4a3050'
 };
-const MARK = {
+const BOY = {
   hair: ['#3d291f', '#573b2b', '#73523c', '#957252'], skin: ['#dd9a7a', '#f3ba97', '#ffd6b6'], dress: ['#4c5638', '#66724a', '#828f60'], hearts: RAINBOW,
   shirt: ['#232b4d', '#33406e'], jeans: ['#34548c', '#4a72b8'], shoe: '#f2f2f8', belt: '#3a2a20', eye: '#6b3f22', lash: '#2e1c14', boy: true
 };
@@ -85,7 +85,7 @@ const QUEEN = {
 };
 // pose: f1,f2 feet [x,y]; a1 front hand, a2 back hand; sway hair/skirt; face 'smile','open','ouch'
 function girl(o, pose, s = 1) {
-  const W = o.queen ? 60 : 46, H = o.queen ? 62 : 52, dx = o.queen ? 7 : 1, dy = o.queen ? 10 : 2;
+  const W = o.queen ? 60 : 46, H = o.queen ? 62 : o.hero ? 68 : 52, dx = o.queen ? 7 : 1, dy = o.queen ? 10 : o.hero ? 18 : 2; // Heroes have room for a hat
   return make(W, H, p => {
     const q = { ball: (x, y, a, b, c, k) => p.ball(x + dx, y + dy, a, b, c, k && ((X, Y) => k(X - dx, Y - dy))), rect: (x, y, w, h, c) => p.rect(x + dx, y + dy, w, h, c),
       poly: (P, c) => p.poly(P.map(a => [a[0] + dx, a[1] + dy]), c), line: (a, b, c, d, t, k) => p.line(a + dx, b + dy, c + dx, d + dy, t, k), heart: (x, y, c) => p.heart(x + dx, y + dy, c) };
@@ -95,6 +95,7 @@ function girl(o, pose, s = 1) {
       q.line(sx, Y(27), mx, my, 3, sk); q.line(mx, my, hand[0], hand[1], 3, sk); q.ball(hand[0], hand[1], 2, 2, dark ? o.skin[0] : o.skin[2]);
     };
     if (o.queen) q.poly([[17, Y(22)], [8, Y(15)], [10, Y(28)], [18, Y(32)], [29, Y(32)], [37, Y(27)], [38, Y(15)], [29, Y(22)]], '#5e2486');
+    if (o.cape) q.poly([[17, Y(23)], [28, Y(23)], [22, Y(33)], [13 - sw * 1.5, Y(43)], [3 - sw * 2, Y(40)], [9 - sw, Y(31)]], x => Math.floor((x + sw) / 3) % 2 ? o.cape : mix(o.cape, '#5a1040', .25));
     arm(28, pose.a2, true); q.ball(28, Y(26), 3, 2.6, [top[0], top[1]]);
     // Long hair at the back
     if (o.boy) q.ball(19.5, Y(12.5), 9.5, 9.5, o.hair); else q.ball(19, Y(15), 11, 11, o.hair);
@@ -108,7 +109,8 @@ function girl(o, pose, s = 1) {
     }
     // Dress
     const sh = x => x - sw * .5;
-    const fold = pal => (x, y) => { const u = x - dx; return pal[u < 17 ? 0 : (Math.floor((u - (y - dy - 29) * .12) / 3) % 3 === 0 ? 0 : u > 26 ? 1 : 2) || 1]; };
+    const pat = (x, y, c) => o.pat ? o.pat(x - dx, y - dy - by, c) || c : c;
+    const fold = pal => (x, y) => { const u = x - dx, c = pal[u < 17 ? 0 : (Math.floor((u - (y - dy - 29) * .12) / 3) % 3 === 0 ? 0 : u > 26 ? 1 : 2) || 1]; return pat(x, y, c); };
     if (o.queen || o.gown) {
       q.poly([[19, Y(29)], [28, Y(29)], [33, Y(38)], [37 - sw, 49], [8 - sw, 49], [14, Y(38)]], fold(o.dress));
       for (let i = 0; i < 7; i++) q.ball(10 - sw + i * 4.2, 48, 2.6, 2, ['#ffb5e6', '#ffd9f3']);
@@ -116,14 +118,14 @@ function girl(o, pose, s = 1) {
     } else if (!o.boy) {
       q.poly([[19, Y(29)], [28, Y(29)], [sh(34), Y(38)], [sh(12), Y(38)]], fold(o.dress));
       q.rect(sh(12), Y(37), 22, 1, o.zombie ? '#ffb4dc' : '#fff0f7');
-      if (!o.zombie) for (const [x, y, c] of [[15, 34, 0], [20, 31, 2], [20, 35, 1], [25, 33, 0], [25, 36, 2], [29, 34, 1]].map(a => a)) q.heart(sh(x), Y(y) - (y > 34 ? 1 : 0), o.hearts[c]);
+      if (!o.zombie && o.hearts) for (const [x, y, c] of [[15, 34, 0], [20, 31, 2], [20, 35, 1], [25, 33, 0], [25, 36, 2], [29, 34, 1]].map(a => a)) q.heart(sh(x), Y(y) - (y > 34 ? 1 : 0), o.hearts[c]);
     }
     if (o.boy) {
-      q.poly([[17, Y(23)], [30, Y(23)], [30, Y(37)], [17, Y(37)]], x => o.dress[x - dx < 20 ? 0 : x - dx > 27 ? 2 : 1]);
-      q.rect(23, Y(23), 4, 13, o.shirt[0]); q.rect(24, Y(23), 2, 13, o.shirt[1]); q.rect(18, Y(33), 4, 1, o.dress[0]); q.rect(28, Y(33), 2, 1, o.dress[0]); q.rect(22, Y(23), 1, 14, '#ffd45c');
+      q.poly([[17, Y(23)], [30, Y(23)], [30, Y(37)], [17, Y(37)]], (x, y) => pat(x, y, o.dress[x - dx < 20 ? 0 : x - dx > 27 ? 2 : 1]));
+      q.rect(23, Y(23), 4, 13, o.shirt[0]); q.rect(24, Y(23), 2, 13, o.shirt[1]); q.rect(18, Y(33), 4, 1, o.dress[0]); q.rect(28, Y(33), 2, 1, o.dress[0]); q.rect(22, Y(23), 1, 14, o.zip || '#ffd45c');
     } else q.poly([[18, Y(23)], [29, Y(23)], [28, Y(30)], [19, Y(30)]], fold(top));
     if (o.zombie && !o.queen && !o.gown) { q.rect(20.5, Y(24), 1, 4, RAINBOW[0]); ['#ff6f91', '#ffe066', '#8fe388', '#6fc8f5'].forEach((c, i) => q.rect(22 + i * 1.25, Y(25 + (i === 0 || i === 3 ? 0 : 1)), 1.4, i === 0 || i === 3 ? 2 : 2, c)); q.rect(23.5, Y(28), 2, 1, '#a58bf0'); }
-    else if (!o.queen && !o.boy) { q.heart(23, Y(25), '#ffffff'); }
+    else if (!o.queen && !o.boy && o.hearts) { q.heart(23, Y(25), '#ffffff'); }
     if (!o.boy) q.rect(18.5, Y(29), 10, 1.4, o.belt);
     // Head and face
     q.rect(21, Y(21), 5, 3, o.skin[0]); if (o.boy) { q.rect(20, Y(22), 8, 2, o.shirt[1]); q.rect(20, Y(23.4), 8, 1, o.shirt[0]); }
@@ -154,12 +156,62 @@ function girl(o, pose, s = 1) {
     else if (o.glasses) ['#ff6f91', '#ffe066', '#8fe388', '#6fc8f5'].forEach((c, i) => q.rect(14 + i, Y(8 - i), 3, 1.4, c));
     else q.heart(15, Y(7), o.zombie ? '#8fe388' : '#ff6fa5');
     }
+    if (o.specs) o.specs(q, Y); if (o.hat) o.hat(q, Y, sw);
     // Front arm
     arm(19, pose.a1, false); q.ball(19, Y(26), 3.4, 3, top);
     if (pose.wand) { const [x, y] = pose.a1, a = pose.wand; q.line(x, y, x + a[0] * 8, y + a[1] * 8, 1.3, '#fff2c0'); const tx = x + a[0] * 10, ty = y + a[1] * 10;
       q.poly(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 1.9 : 4.4, t = -Math.PI / 2 + i * Math.PI / 5; return [tx + Math.cos(t) * r, ty + Math.sin(t) * r]; }), '#ffe04a'); q.rect(tx - 1, ty - 1, 1, 1, '#fff'); }
   }, s);
 }
+// ---------- Things to wear ----------
+// Everything a player can put on. The first two clothes are there from day one, all the others are unlocked one by one.
+const near0 = (a, n) => ((Math.floor(a) % n) + n) % n;
+const dots = (c, n = 5) => (x, y) => near0(x + (near0(y / n, 2) ? n / 2 : 0), n) < 2 && near0(y, n) < 2 ? c : 0;
+const bandsY = (cs, h = 2) => (x, y) => cs[near0(y / h, cs.length)];
+const WEAR = {
+  c: {
+    hearts: { name: 'Sweetheart', start: 1, girl: {}, boy: {} },
+    sky: { name: 'Sky blue', start: 1, girl: { dress: ['#4f8fd8', '#7cb8f2', '#a9d6ff'], hearts: ['#ffe27a', '#ffffff', '#ffb5d6', '#ffffff', '#ffe27a'], shoe: '#4f8fd8', belt: '#ffe27a' }, boy: { dress: ['#b8364a', '#dd5263', '#f47c86'], shirt: ['#e8e4f2', '#ffffff'], jeans: ['#3a3f60', '#525a86'], shoe: '#ffd84a' } },
+    rainbow: { name: 'Rainbow', pat: (x, y) => RAINBOW[near0((y - 22) / 2.3, 7)], girl: { hearts: null, shoe: '#a58bf0', belt: '#ffffff' }, boy: { shirt: ['#ffe9f4', '#ffffff'], jeans: ['#7a63c8', '#a58bf0'], shoe: '#ff6f91' } },
+    royal: { name: 'Royal', cape: '#a04fd0', girl: { dress: ['#e0a92f', '#ffd24a', '#ffe98a'], hearts: ['#c77df0', '#ffffff', '#c77df0', '#ffffff', '#c77df0'], shoe: '#ffc93c', belt: '#a04fd0' }, boy: { dress: ['#7a3fb0', '#9a5cd6', '#b98cf0'], shirt: ['#ffd24a', '#ffe98a'], jeans: ['#e8e0f6', '#ffffff'], shoe: '#ffc93c' } },
+    pirate: { name: 'Pirate', girl: { dress: ['#3a2a44', '#523c5e', '#6b5278'], pat: (x, y) => y < 30 ? (near0(y, 4) < 2 ? '#ffffff' : '#e0425a') : 0, hearts: null, shoe: '#5a3328', belt: '#ffc93c' }, boy: { dress: ['#3a2a44', '#523c5e', '#6b5278'], shirt: ['#e0425a', '#ffffff'], jeans: ['#6b4a34', '#8a6246'], shoe: '#3a2a20' } },
+    space: { name: 'Astronaut', girl: { dress: ['#c3cbe0', '#e4e9f6', '#ffffff'], pat: (x, y) => near0(y, 8) === 2 ? '#ff8a3c' : 0, hearts: null, shoe: '#8f9ac0', belt: '#4f9df0' }, boy: { dress: ['#c3cbe0', '#e4e9f6', '#ffffff'], shirt: ['#4f9df0', '#9fd0ff'], jeans: ['#c3cbe0', '#eef1fa'], shoe: '#8f9ac0', zip: '#ff8a3c' } },
+    hero: { name: 'Superhero', cape: '#ff4d6a', girl: { dress: ['#2f5fd0', '#4a80f0', '#74a4ff'], hearts: null, pat: (x, y) => Math.abs(x - 23.5) + Math.abs(y - 26) < 3 ? '#ffe04a' : 0, shoe: '#ff4d6a', belt: '#ffe04a' }, boy: { dress: ['#2f5fd0', '#4a80f0', '#74a4ff'], shirt: ['#ffe04a', '#ffe04a'], jeans: ['#2f5fd0', '#4a80f0'], shoe: '#ff4d6a', zip: '#4a80f0' } },
+    ladybird: { name: 'Ladybird', pat: dots('#3a2030', 5), girl: { dress: ['#c9304a', '#ee4f62', '#ff7a84'], hearts: null, shoe: '#3a2030', belt: '#3a2030' }, boy: { dress: ['#c9304a', '#ee4f62', '#ff7a84'], shirt: ['#3a2030', '#54344a'], jeans: ['#3a2c40', '#544262'], shoe: '#ee4f62', zip: '#3a2030' } },
+    ocean: { name: 'Ocean', pat: (x, y) => near0(y, 4) === 3 - (near0(x, 4) % 3 ? 1 : 0) ? '#c0fff0' : 0, girl: { dress: ['#1f9fa8', '#3cc8c4', '#7ce8d8'], hearts: null, shoe: '#c77df0', belt: '#c77df0' }, boy: { dress: ['#1f9fa8', '#3cc8c4', '#7ce8d8'], shirt: ['#ffe9b8', '#fff6dc'], jeans: ['#2b6f9c', '#4a97c8'], shoe: '#ffb45c' } },
+    cane: { name: 'Candy cane', pat: (x, y) => near0(x + y, 6) < 3 ? '#ffffff' : '#f0566e', girl: { hearts: null, shoe: '#e0425a', belt: '#5cc878' }, boy: { shirt: ['#3fae62', '#5cc878'], jeans: ['#c9304a', '#ee4f62'], shoe: '#ffffff' } },
+    night: { name: 'Starry night', pat: dots('#ffe98a', 6), girl: { dress: ['#2b2a78', '#3f3fa0', '#5a5cc8'], hearts: null, shoe: '#ffe27a', belt: '#ffe27a' }, boy: { dress: ['#2b2a78', '#3f3fa0', '#5a5cc8'], shirt: ['#a46bc9', '#c99af0'], jeans: ['#23224f', '#35346e'], shoe: '#ffe27a' } },
+    gold: { name: 'Golden party', pat: (x, y) => near0(x * 3 + y * 5, 11) < 2 ? '#ffffff' : near0(x * 5 + y * 3, 13) < 2 ? '#ff9fcb' : 0, girl: { dress: ['#dd9a1f', '#ffc62e', '#ffe36a'], hearts: null, shoe: '#ff6fa5', belt: '#ff6fa5' }, boy: { dress: ['#dd9a1f', '#ffc62e', '#ffe36a'], shirt: ['#3a2a44', '#523c5e'], jeans: ['#3a2a44', '#523c5e'], shoe: '#ffc62e', zip: '#ffffff' } }
+  },
+  g: {
+    round: { name: 'Round glasses', f: (q, Y) => rims(q, Y, '#ff4f9a', '#ffe0ef') }, square: { name: 'Blue glasses', f: (q, Y) => { for (const x of [19.5, 26.5]) { q.rect(x, Y(12), 6, 1, '#2f6fe0'); q.rect(x, Y(17), 6, 1, '#2f6fe0'); q.rect(x, Y(12), 1, 6, '#2f6fe0'); q.rect(x + 5, Y(12), 1, 6, '#2f6fe0'); } q.rect(25, Y(13), 2, 1, '#2f6fe0'); } },
+    sun: { name: 'Sunglasses', f: (q, Y) => { for (const x of [19, 26.5]) { q.rect(x, Y(12), 7, 4, '#2a2440'); q.rect(x + 1, Y(16), 5, 1, '#2a2440'); q.rect(x + 1, Y(13), 2, 1, '#8f8ad0'); } q.rect(25, Y(12), 2, 1, '#2a2440'); } },
+    heart: { name: 'Heart glasses', f: (q, Y) => { for (const x of [19, 26]) { q.rect(x, Y(12), 3, 3, '#ff3f6c'); q.rect(x + 4, Y(12), 3, 3, '#ff3f6c'); q.rect(x + 1, Y(13), 5, 3, '#ff6f91'); q.rect(x + 2, Y(16), 3, 1, '#ff3f6c'); q.rect(x + 3, Y(17), 1, 1, '#ff3f6c'); q.rect(x + 1, Y(13), 1, 1, '#ffffff'); } } },
+    star: { name: 'Star glasses', f: (q, Y) => { for (const x of [22.2, 29.6]) { q.poly(STARP(x, Y(14.8), 4.6, 2.3), '#ffd23f'); q.rect(x - 1, Y(14), 2, 2, '#fff6c0'); } q.rect(25, Y(13), 2, 1, '#e0a020'); } },
+    cinema: { name: 'Cinema glasses', f: (q, Y) => { q.rect(18.5, Y(11), 15, 1, '#ffffff'); q.rect(18.5, Y(17), 15, 1, '#ffffff'); q.rect(18.5, Y(11), 1, 7, '#ffffff'); q.rect(32.5, Y(11), 1, 7, '#ffffff'); q.rect(25.5, Y(11), 1, 7, '#ffffff'); q.rect(19.5, Y(12), 6, 5, '#ff4d5e'); q.rect(26.5, Y(12), 6, 5, '#3f9df0'); q.rect(20.5, Y(13), 1, 2, '#ffb0b8'); q.rect(27.5, Y(13), 1, 2, '#b5dcff'); } },
+    ski: { name: 'Ski goggles', f: (q, Y) => { q.rect(12, Y(13), 8, 2, '#5a3fb0'); q.rect(18.5, Y(11), 15, 7, '#ffffff'); q.rect(19.5, Y(12), 13, 5, (x, y) => RAINBOW[near0((x + y) / 2.4, 7)]); q.rect(21, Y(12), 2, 2, '#ffffff'); } },
+    flower: { name: 'Flower glasses', f: (q, Y) => { for (const x of [22, 29.4]) { for (let i = 0; i < 5; i++) { const a = i * TAU_ / 5 - 1.57; q.ball(x + Math.cos(a) * 3.2, Y(14.6) + Math.sin(a) * 3.2, 1.9, 1.9, '#ffffff'); } q.ball(x, Y(14.6), 1.9, 1.9, '#ffd23f'); } } },
+    swim: { name: 'Swim goggles', f: (q, Y) => { q.rect(12, Y(13.5), 9, 1.4, '#2f9f6a'); for (const x of [22.2, 29.4]) { q.ball(x, Y(14.6), 3.8, 3.2, '#3fc884'); q.ball(x, Y(14.6), 2.6, 2.1, '#b5f4ff'); q.rect(x - 1, Y(13.5), 1, 1, '#ffffff'); } } },
+    rainbow: { name: 'Rainbow glasses', f: (q, Y) => { for (const x of [22.2, 29.4]) { for (let i = 0; i < 28; i++) { const a = i / 28 * TAU_; q.rect(x + Math.cos(a) * 3.5 - .5, Y(14.6) + Math.sin(a) * 3.5 - .5, 1.3, 1.3, RAINBOW[Math.floor(i / 4)]); } } q.rect(25.4, Y(13.6), 1, 1, '#ff6f91'); } }
+  },
+  h: {
+    party: { name: 'Party hat', f: (q, Y) => { q.poly([[16, Y(4.5)], [22.5, Y(-11)], [30, Y(3)]], (x, y) => RAINBOW[near0((y * 1.2 + x * .6) / 3, 7)]); q.ball(22.5, Y(-11.5), 2.6, 2.6, ['#ffc4de', '#ffffff']); for (let i = 0; i < 5; i++) q.ball(16.5 + i * 3.3, Y(4.6 - i * .3), 1.7, 1.5, '#ffffff'); } },
+    crown: { name: 'Crown', f: (q, Y) => { q.poly([[14, Y(4)], [12.5, Y(-6)], [18, Y(-1)], [23, Y(-9)], [28, Y(-1)], [33.5, Y(-6)], [32, Y(4)]], (x, y) => near0(x, 5) < 1 ? '#fff0a8' : '#ffc93c'); q.rect(14, Y(2), 18, 2.4, '#f0a020'); for (const [x, c] of [[16, 0], [22, 4], [28, 3]]) q.rect(x, Y(2), 2, 2, RAINBOW[c]); } },
+    pirate: { name: 'Pirate hat', f: (q, Y) => { q.poly([[7, Y(5)], [10, Y(-1)], [16, Y(-5)], [23, Y(-9)], [30, Y(-5)], [36, Y(-1)], [39, Y(5)], [31, Y(2.5)], [23, Y(2)], [15, Y(2.5)]], '#352a48'); q.line(8, Y(4), 16, Y(1.6), 1, '#ffd23f'); q.line(30, Y(1.6), 38, Y(4), 1, '#ffd23f'); q.line(16, Y(1.6), 30, Y(1.6), 1, '#ffd23f'); q.ball(23, Y(-3.5), 2.8, 2.5, '#ffffff'); q.rect(21.5, Y(-4), 1, 1, '#352a48'); q.rect(24, Y(-4), 1, 1, '#352a48'); q.rect(22, Y(-1.5), 2, 1.4, '#ffffff'); } },
+    wizard: { name: 'Wizard hat', f: (q, Y) => { q.poly([[14, Y(3)], [18, Y(-7)], [13, Y(-13)], [24, Y(-9)], [32, Y(3)]], '#6a3fc8'); q.ball(23, Y(3.5), 15, 2.6, ['#4f2aa0', '#6a3fc8', '#8a63e0']); q.rect(15, Y(0), 16, 2, '#ffd23f'); q.heart(20, Y(-5), '#ffe27a'); q.rect(25, Y(-3), 1.4, 1.4, '#ffe27a'); } },
+    cap: { name: 'Baseball cap', f: (q, Y) => { q.ball(23, Y(4), 11, 9, ['#2f6fd0', '#4f9df0', '#7cc0ff'], (x, y) => y < Y(4)); q.poly([[27, Y(2)], [40, Y(3.6)], [40, Y(5.6)], [27, Y(4.6)]], '#ff6fa5'); q.rect(21.5, Y(-6), 2.4, 1.4, '#ff6fa5'); q.heart(25, Y(-1), '#ffffff'); } },
+    bunny: { name: 'Bunny ears', f: (q, Y, sw) => { for (const x of [18, 27]) { q.ball(x - sw * .5, Y(-5), 3, 8.5, ['#e8d4ea', '#ffffff']); q.ball(x - sw * .5, Y(-4.5), 1.4, 6, '#ff9fcb'); } q.poly([[13, Y(6)], [16, Y(1.6)], [23, Y(.2)], [30, Y(1.6)], [32, Y(5)], [28, Y(3)], [18, Y(3)]], '#ffffff'); } },
+    horn: { name: 'Unicorn horn', f: (q, Y) => { q.poly([[20.5, Y(3)], [25.5, Y(-13)], [27.5, Y(3)]], (x, y) => near0((y * 1.4 + x * .5) / 2.4, 2) ? '#ffd23f' : '#fff6c8'); [['#ff8fbd', 16], ['#a58bf0', 19.5], ['#ffffff', 23.5], ['#6fc8f5', 27.5], ['#ff8fbd', 31]].forEach(([c, x], i) => { q.ball(x, Y(3.4 - (i % 2)), 2.3, 2.1, c); q.rect(x - .5, Y(3 - (i % 2)), 1, 1, '#ffe27a'); }); } },
+    cowboy: { name: 'Cowboy hat', f: (q, Y) => { q.poly([[15, Y(3)], [15.5, Y(-6)], [19, Y(-8)], [23, Y(-6)], [27, Y(-8)], [30.5, Y(-6)], [31, Y(3)]], (x, y) => near0(x + y, 7) < 1 ? '#c98a52' : '#b3733f'); q.rect(15, Y(-.4), 16, 2, '#ff6fa5'); q.poly([[6, Y(.5)], [11, Y(3)], [35, Y(3)], [40, Y(.5)], [36, Y(6)], [10, Y(6)]], '#9a5f32'); } },
+    top: { name: 'Magic top hat', f: (q, Y) => { q.rect(15, Y(-11), 17, 14, x => near0(x, 6) < 2 ? '#4a3a66' : '#352a48'); q.rect(15, Y(-1.5), 17, 3, '#ff6fa5'); q.rect(10, Y(2.4), 27, 2.4, '#352a48'); q.ball(29, Y(-7), 2, 2, '#ffffff'); q.heart(21, Y(-7), '#ffe27a'); } },
+    lolly: { name: 'Cupcake hat', f: (q, Y) => { q.poly([[13, Y(-1)], [33, Y(-1)], [31, Y(5)], [15, Y(5)]], x => near0(x / 2, 2) ? '#8fd4f5' : '#d9f2ff'); q.ball(23, Y(-3), 11.5, 4, ['#e87fb0', '#ffa9cd', '#ffd0e4']); q.ball(23, Y(-7.5), 7.5, 4, ['#e87fb0', '#ffa9cd', '#ffd0e4']); q.ball(23, Y(-12.5), 2.5, 2.5, ['#d9264f', '#ff5d7f']); [[15, -3], [20, -5], [27, -3], [25, -8], [30, -4], [20, -8.4]].forEach(([x, y], i) => q.rect(x, Y(y), 2, 1, RAINBOW[i + 1])); } }
+  }
+};
+const rims = (q, Y, c, glass) => { for (const x of [22.2, 29.4]) for (let i = 0; i < 28; i++) { const a = i / 28 * TAU_; q.rect(x + Math.cos(a) * 3.5 - .5, Y(14.6) + Math.sin(a) * 3.5 - .5, 1.3, 1.3, c); } q.rect(25.4, Y(13.6), 1, 1, c); };
+const LOCKED = ['c', 'g', 'h'].flatMap(k => Object.keys(WEAR[k]).filter(i => !WEAR[k][i].start).map(i => k + ':' + i)); // The 30 pieces to unlock
+const wearable = w => { const o = { c: 'hearts', g: '', h: '' }; if (w && typeof w === 'object') for (const k of ['c', 'g', 'h']) if (typeof w[k] === 'string' && Object.hasOwn(WEAR[k], w[k])) o[k] = w[k]; return o; };
+const dressed = (who, w) => { const c = WEAR.c[w.c], o = { ...(who === 'boy' ? BOY : GIRL), hero: true }; if (c.pat) o.pat = c.pat; if (c.cape) o.cape = c.cape; Object.assign(o, c[who]); if (w.g) o.specs = WEAR.g[w.g].f; if (w.h) o.hat = WEAR.h[w.h].f; return o; };
+
 const runPose = (i, n, z) => { const t = i / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), r = z ? 4 : 7;
   return { f1: [22 + c * r, 46 - Math.max(0, s) * (z ? 2 : 6)], f2: [23 - c * r, 46 - Math.max(0, -s) * (z ? 2 : 6)], a1: z ? [33, 26 + s] : [21 - c * 8, 30 - Math.abs(c) * 2], a2: z ? [37, 24 - s] : [27 + c * 8, 30 - Math.abs(c) * 2], sway: (z ? 0 : 3) + s * .8, by: -Math.round(Math.abs(s) * 1), face: z ? 'smile' : 'smile' }; };
 
@@ -318,7 +370,7 @@ function dog(t, wings, s = 1) {
   }, s);
 }
 const TAU_ = Math.PI * 2;
-function ghost(t, pal, o = {}) {
+function ghost(t, pal, o = {}, s = 1) {
   return make(o.crown ? 48 : 30, o.crown ? 60 : 34, p => {
     const k = o.crown ? 1.55 : 1, dy = o.crown ? 11 : 0, B = (x, y, a, b, c) => p.ball(x * k, y * k + dy, a * k, b * k, c), Rr = (x, y, w, h, c) => p.rect(x * k, y * k + dy, w * k, h * k, c);
     const col = (v, x, y) => { const c = o.two ? mix('#ff9fd0', '#8fcbff', Math.min(1, Math.max(0, (y - dy) / 44))) : pal; return v < .28 ? mix(c, '#7a5ac0', .25) : v > .62 ? mix(c, '#ffffff', .6) : mix(c, '#ffffff', .25); };
@@ -327,7 +379,7 @@ function ghost(t, pal, o = {}) {
     Rr(10, 10, 3, 5, '#4a2a78'); Rr(18, 10, 3, 5, '#4a2a78'); Rr(10, 10, 1, 1.6, '#fff'); Rr(18, 10, 1, 1.6, '#fff'); Rr(7, 16, 3, 1.4, '#ff8fc0'); Rr(21, 16, 3, 1.4, '#ff8fc0');
     if (o.sad) Rr(13.5, 18.4, 4, 1, '#4a2a78'); else { Rr(13, 17, 5, 2, '#4a2a78'); Rr(14, 18.4, 3, 1, '#ff8fb0'); }
     if (o.crown) { p.poly([[13, 16], [10, 3], [17, 9], [23, 0], [30, 9], [37, 3], [34, 16]], '#ffd84a'); p.rect(13, 13, 21, 3, '#ffb93a'); [[16, 0], [22, 4], [28, 5]].forEach(([x, c]) => p.rect(x, 13, 3, 3, RAINBOW[c])); }
-  });
+  }, s);
 }
 const cup = () => make(18, 15, p => { p.ball(13.5, 7, 3, 3, '#8fd4f5'); p.ball(13.5, 7, 1.4, 1.4, null); p.poly([[2, 3], [14, 3], [12, 12], [4, 12]], (x, y) => x < 5 ? '#ffc4de' : '#fff4fa'); p.rect(2, 3, 12, 1.4, '#c4743c'); p.heart(6, 6, '#ff5d8f'); p.rect(1, 12, 14, 1.4, '#8fd4f5'); });
 const teaTable = () => make(130, 60, p => {
@@ -347,15 +399,52 @@ const starHouse = () => make(120, 116, p => {
   p.rect(36, 62, 48, 46, (x, y) => (Math.floor(x / 8) + Math.floor(y / 6)) % 2 ? '#fff6fb' : '#ffe6f2'); p.poly([[30, 64], [60, 36], [90, 64]], (x, y) => Math.floor(y / 5) % 2 ? '#c9b3ff' : '#dccbff');
   p.ball(60, 88, 9, 9, ['#8fc8ff']); p.rect(51, 88, 18, 20, '#8fc8ff'); p.ball(65, 98, 1.6, 1.6, '#ffd84a'); for (const x of [39, 72]) { p.rect(x, 74, 10, 10, '#fff0a0'); p.rect(x + 4, 74, 1.6, 10, '#fff'); p.rect(x, 78, 10, 1.6, '#fff'); } p.poly(STARP(60, 54, 7, 3.4), '#ffe04a');
 });
-const castle = () => make(170, 150, p => {
+const castle = (pal = ['#a8c8ff', '#b9b0f5', '#ffc2e0', '#ff9fd0', '#7fbcff'], s = 1) => make(170, 150, p => {
   const wall = (x, y, w, h, c) => { p.rect(x, y, w, h, (X, Y) => (Math.floor((X + (Math.floor(Y / 6) % 2) * 5) / 10) + Math.floor(Y / 6)) % 3 === 0 ? mix(c, '#ffffff', .4) : c); for (let i = 0; i < w; i += 10) p.rect(x + i, y - 5, 6, 6, mix(c, '#ffffff', .3)); };
   const roof = (x, y, w, h, c) => { p.poly([[x - w / 2, y], [x, y - h], [x + w / 2, y]], (X, Y) => Math.floor(Y / 5) % 2 ? c : mix(c, '#ffffff', .25)); p.line(x, y - h, x, y - h - 9, 1.4, '#7a5ac0'); p.poly([[x + 1, y - h - 9], [x + 10, y - h - 6], [x + 1, y - h - 3]], '#ffe27a'); };
-  wall(60, 48, 50, 100, '#a8c8ff'); roof(85, 46, 62, 32, '#ff9fd0'); wall(14, 74, 32, 74, '#b9b0f5'); roof(30, 70, 42, 34, '#7fbcff'); wall(124, 74, 32, 74, '#b9b0f5'); roof(140, 70, 42, 34, '#7fbcff'); wall(40, 96, 90, 52, '#ffc2e0');
+  wall(60, 48, 50, 100, pal[0]); roof(85, 46, 62, 32, pal[3]); wall(14, 74, 32, 74, pal[1]); roof(30, 70, 42, 34, pal[4]); wall(124, 74, 32, 74, pal[1]); roof(140, 70, 42, 34, pal[4]); wall(40, 96, 90, 52, pal[2]);
   p.ball(85, 120, 14, 14, '#6a4ab0'); p.rect(71, 120, 28, 30, '#6a4ab0'); for (let i = 0; i < 4; i++) p.rect(74 + i * 7, 108, 2, 42, '#ffd84a');
   for (const [x, y] of [[26, 90], [136, 90], [80, 66]]) { p.ball(x + 5, y, 5, 5, '#fff3a0'); p.rect(x, y, 10, 11, '#fff3a0'); p.rect(x + 4, y - 4, 2, 15, '#7a5ac0'); }
-});
+}, s);
 const jaw = c => make(34, 34, p => p.ball(17, 17, 15, 15, (v, x, y) => { const b = [c, '#ffffff', mix(c, '#ffffff', .5)][Math.floor((y + Math.sin(x * .2) * 3) / 5) % 3]; return v < .25 ? mix(b, '#5a2a8a', .35) : v > .8 ? '#ffffff' : b; }));
 const ring = front => { const q = new Px(34, 72); for (let i = 0; i < 700; i++) { const t = i / 700 * TAU_, c = Math.cos(t); if (front ? c > 0 : c <= 0) for (let b = 0; b < 7; b++) q.rect(17 + c * (15 - b * .7), 36 + Math.sin(t) * (34 - b * 1.1), 1, 1, RAINBOW[b]); } return q.canvas(); };
+
+// ---------- The grey magic (parts 6 to 15) ----------
+const ICE = { hair: ['#2f6fb8', '#4f97dc', '#7fc0f5', '#b8e4ff'], skin: ['#6fa8dc', '#94c8f2', '#bfe4ff'], dress: ['#2f7fd0', '#58a8f0', '#9fd8ff'], hearts: ['#ffffff', '#d8f4ff', '#ffffff'], shoe: '#2f6fb8', belt: '#ffffff', eye: '#1a3f78', zombie: true, queen: true };
+function tiger(t, s = 1) {
+  const a = t * TAU_, C = (v, x, y) => { const c = RAINBOW[near0((x * .8 + y * .5) / 7, 7)], st = near0(x * .9 - y * .25, 9) < 2 && v > .2; return st ? '#5a2f78' : v < .3 ? mix(c, '#7a3f9a', .28) : v > .7 ? mix(c, '#ffffff', .5) : mix(c, '#ffffff', .12); }, F = v => (x, y) => C(v, x, y);
+  return make(80, 54, p => {
+    const leg = (x, y, ph, far) => { const k = Math.cos(a + ph), l = Math.max(0, Math.sin(a + ph)), fx = x + k * 7, fy = y + 12 - l * 5; p.line(x, y, x + k * 3, y + 6, 6, F(far ? .1 : .5)); p.line(x + k * 3, y + 6, fx, fy, 5, F(far ? .1 : .5)); p.rect(fx - 3, fy, 8, 3, far ? '#e8cfe8' : '#ffffff'); };
+    leg(50, 37, 2.4, true); leg(24, 37, 1, true);
+    let x0 = 15, y0 = 30; for (let k = 1; k <= 8; k++) { const x1 = 15 - k * 1.5, y1 = 30 - k * 2.6 + Math.sin(k * .6 + a) * 2; p.line(x0, y0, x1, y1, 4, k > 6 ? '#5a2f78' : RAINBOW[k % 7]); x0 = x1; y0 = y1; }
+    p.ball(34, 32, 20, 9.5, C); p.ball(50, 30, 9, 9, C); p.ball(33, 38, 13, 3, ['#ffe6f4', '#ffffff']); leg(53, 37, 0, false); leg(21, 37, 3.5, false);
+    for (const x of [52, 66]) { p.ball(x, 9, 3.8, 3.8, C); p.ball(x, 9.6, 1.9, 1.9, '#ffb5d6'); }
+    p.ball(60, 19, 12, 10.5, C); p.ball(65, 24, 7.4, 5, ['#ffe6f4', '#ffffff']); p.ball(67, 21, 2.4, 1.7, '#ff6fa5');
+    p.rect(57, 15, 3, 4.4, '#3a2050'); p.rect(57, 15, 1, 1.5, '#fff'); p.rect(67, 14, 2.4, 4, '#3a2050'); p.rect(67, 14, 1, 1.5, '#fff'); p.rect(64, 26.4, 7, 1, '#a8326e'); p.rect(66, 27.4, 1.4, 1.6, '#ffffff'); for (const [x, y, w] of [[57, 9, 1.6], [60, 8, 1.6], [63, 9, 1.6], [50, 19, 4], [50, 22.5, 4]]) p.rect(x, y, w, w > 2 ? 1.4 : 3.6, '#5a2f78');
+  }, s);
+}
+const gummy = (c, f) => make(34, 38, p => {
+  const C = [mix(c, '#5a1a5a', .35), c, mix(c, '#ffffff', .2), mix(c, '#ffffff', .5)], k = f ? 2 : 0;
+  p.ball(11 - k, 33, 4.6, 4, C); p.ball(21 + k, 33 - k, 4.6, 4, C); p.ball(16, 25, 9, 9, C); p.ball(9, 6, 3.6, 3.6, C); p.ball(23, 6, 3.6, 3.6, C); p.ball(16, 12, 10, 9, C); p.ball(7, 23 + k, 3.4, 4.4, C); p.ball(25, 22 - k, 3.4, 4.4, C); p.ball(16, 26, 4.6, 5, C.slice(2));
+  const d = '#3a1438'; p.line(10, 7.5, 15, 10, 1.6, d); p.line(23, 7.5, 18, 10, 1.6, d); p.rect(12, 10, 2, 3, d); p.rect(19, 10, 2, 3, d); p.rect(11, 15.4, 11, 3, d); for (let i = 0; i < 4; i++) p.rect(12 + i * 2.6, 15.4, 1.3, 1.6, '#ffffff'); p.rect(10, 20, 2, 4, '#ffffff');
+});
+const fish = (c, s = 1, pal) => make(32, 20, p => { p.poly([[1, 3], [10, 10], [1, 17], [4, 10]], mix(c, '#5a2a8a', .2)); p.poly([[14, 5], [19, 0], [22, 5]], mix(c, '#5a2a8a', .2)); p.ball(19, 10, 11, 6.6, pal ? (v, x, y) => v > .75 ? '#ffffff' : RAINBOW[near0(x / 3.2, 7)] : [mix(c, '#5a2a8a', .3), c, c, mix(c, '#ffffff', .5)]); p.rect(24, 7, 2, 3, '#3a2050'); p.rect(24, 7, 1, 1, '#fff'); p.rect(26, 12, 3, 1, '#3a2050'); for (const x of [14, 18]) p.rect(x, 9, 1, 3, '#ffffff'); }, s);
+// Candy swords. Nobody gets really hurt: only hearts and stars fly out
+const sword = pal => make(12, 32, p => { p.poly([[6, 1], [9, 6], [9, 21], [3, 21], [3, 6]], (x, y) => x < 5 ? '#ffffff' : pal[near0(y / 3, pal.length)]); p.rect(1, 21, 10, 2.4, '#ffd23f'); p.rect(4.6, 23, 3, 7, '#b0653f'); p.heart(4.6, 10, '#ffffff'); });
+const turned = s => paint(s.height, s.width, g => { g.translate(s.height, 0); g.rotate(Math.PI / 2); g.drawImage(s, 0, 0); });
+const blaster = () => make(26, 18, p => { p.rect(2, 4, 16, 6, (x, y) => RAINBOW[near0(x / 2.6, 7)]); p.rect(5, 10, 5, 6, '#8a63e0'); p.ball(20, 7, 4.4, 4.4, ['#ffc93c', '#ffe98a']); p.ball(21, 7, 2, 2, '#ffffff'); p.ball(7, 4, 3, 2.6, '#ff8fbd'); p.rect(11, 10, 2, 3, '#5a2f78'); });
+const chest = open => make(44, 38, p => { const w = (x, y) => near0(y, 6) < 1 ? '#8a4f34' : '#b8743f'; if (open) { p.rect(5, 2, 34, 9, '#8a4f34'); p.rect(7, 11, 30, 6, '#fff3a0'); } else p.ball(22, 18, 18, 10, w, (x, y) => y < 18); p.rect(4, 17, 36, 18, w); for (const x of [4, 21, 37]) p.rect(x, 17, 3, 18, '#ffd23f'); p.rect(4, 17, 36, 2, '#ffd23f'); p.rect(19, 19, 7, 6, '#ffe98a'); p.heart(21, 21, '#ff5d8f'); });
+const potion = c => make(18, 24, p => { p.rect(6, 1, 6, 3, '#b0653f'); p.rect(7, 4, 4, 5, '#dff4ff'); p.ball(9, 15, 7, 7, (v, x, y) => y < 12 ? '#dff4ff' : Array.isArray(c) ? c[near0((x + Math.sin(y) * 2) / 2.4, c.length)] : v > .7 ? mix(c, '#ffffff', .5) : c); p.rect(5, 12, 2, 2, '#ffffff'); });
+const flour = pal => make(28, 30, p => { p.rect(3, 6, 22, 22, '#f2dcb4'); p.rect(3, 6, 22, 3, '#d9b27a'); p.ball(14, 6, 10, 4.4, (v, x, y) => pal[near0((x + y) / 3, pal.length)]); p.rect(7, 13, 14, 10, '#ffffff'); p.ball(14, 18, 3.6, 3.6, (v, x, y) => pal[near0(x / 2, pal.length)]); });
+const bowl = () => make(60, 34, p => { p.ball(30, 10, 27, 7, '#5a2f78'); p.ball(30, 10, 27, 22, ['#c9478a', '#ff7fb6', '#ffa9cd', '#ffd0e4'], (x, y) => y > 11); p.ball(30, 10, 25, 5.6, '#8a7f9a'); for (let i = 0; i < 5; i++) p.heart(12 + i * 8, 18 + (i % 2) * 3, '#ffffff'); });
+const airBalloon = pal => make(72, 110, p => { for (const [a, b] of [[14, 23], [58, 49], [28, 29], [44, 43]]) p.line(a, 52, b, 84, 1, '#8a5a3a'); p.ball(36, 34, 33, 33, (v, x, y) => { const k = Math.floor((x - 36) / Math.sqrt(Math.max(.05, 1 - ((y - 34) / 34) ** 2)) / 9.5 + 20), c = pal[near0(k, pal.length)]; return v < .28 ? mix(c, '#7a3f9a', .25) : v > .8 ? mix(c, '#ffffff', .5) : c; }); p.poly([[14, 55], [58, 55], [49, 66], [23, 66]], pal[1]); p.rect(20, 84, 32, 22, (x, y) => (near0(x / 4, 2) + near0(y / 4, 2)) % 2 ? '#d99a62' : '#b8743f'); p.rect(18, 82, 36, 4, '#ff8fbd'); });
+const magicWand = () => make(26, 50, p => { p.line(13, 22, 13, 47, 3.4, (x, y) => near0(y / 3, 2) ? '#ffffff' : '#c77df0'); p.poly(STARP(13, 13, 12, 6), (x, y) => RAINBOW[near0((x + y) / 4, 7)]); p.ball(13, 13, 3, 3, '#ffffff'); });
+const hammer = () => make(34, 36, p => { p.line(9, 33, 21, 14, 3.6, '#b8743f'); p.poly([[9, 6], [17, 1], [33, 14], [27, 22]], (x, y) => near0((x + y) / 5, 2) ? '#ff7fb6' : '#ffb5d6'); });
+const bottle = () => make(30, 42, p => { p.rect(11, 1, 8, 5, '#b0653f'); p.rect(11, 6, 8, 7, '#dff4ff'); p.ball(15, 27, 13, 13, ['#a8d8f0', '#c9ecff', '#dff4ff', '#ffffff']); p.rect(8, 20, 3, 6, '#ffffff'); });
+const iceBlock = () => paint(40, 60, g => { g.fillStyle = '#8fd4ffaa'; g.fillRect(2, 2, 36, 56); g.fillStyle = '#e4f8ffcc'; g.fillRect(2, 2, 36, 3); g.fillRect(2, 2, 3, 56); g.fillRect(10, 8, 3, 18); g.fillRect(15, 8, 3, 10); g.fillStyle = '#4f97dccc'; g.fillRect(35, 2, 3, 56); g.fillRect(2, 55, 36, 3); });
+const plank = w => make(w + 2, 12, p => { p.rect(1, 1, w, 8, (x, y) => near0(x, 12) < 1 ? '#7a4630' : near0(y, 4) < 1 ? '#a86a40' : '#c98a52'); });
+const bricks = () => paint(512, 240, g => { const r = rng(88), c = ['#f7b3d2', '#f9dc98', '#a9cdf5']; for (let y = 0; y < 240; y += 12) for (let x = -12; x < 512; x += 24) { const k = c[Math.floor((x + 12) / 171) % 3]; g.fillStyle = mix(k, '#7a3f8a', .25); g.fillRect(x + (y / 12 % 2) * 12, y, 24, 12); g.fillStyle = mix(k, '#ffffff', r() * .35); g.fillRect(x + (y / 12 % 2) * 12 + 1, y + 1, 22, 10); }
+  for (const x of [60, 230, 402]) { g.fillStyle = '#7a4ab0'; g.fillRect(x - 3, 47, 46, 66); g.fillRect(x + 3, 41, 34, 8); g.fillStyle = '#5a68c8'; g.fillRect(x, 50, 40, 60); g.fillStyle = '#fff3a0'; for (const [a, b] of [[8, 60], [26, 72], [14, 92], [32, 98]]) g.fillRect(x + a, b, 2, 2); g.fillStyle = '#ffd84a'; g.fillRect(x + 18, 50, 3, 60); g.fillRect(x, 78, 40, 3); } });
 
 const A = {};
 function buildArt() {
@@ -370,13 +459,22 @@ function buildArt() {
     cheer: [girl(H, { ...still, a1: [10, 16], a2: [37, 15], face: 'open' }), girl(H, { ...still, a1: [8, 19], a2: [39, 18], face: 'open', by: 1, sway: 1 })],
     wand: [girl(H, { ...still, a1: [9, 17], a2: [33, 32], wand: [-.3, -.95], face: 'open' }), girl(H, { ...still, a1: [31, 20], a2: [35, 31], wand: [.5, -.85], face: 'open', sway: 2 })]
   });
-  A.sophie = heroSet(SOPHIE); A.mark = heroSet(MARK);
+  const eight0 = f => [0, 1, 2, 3, 4, 5, 6, 7].map(i => f(i / 8));
+  A.tiger = eight0(t => tiger(t)); A.tigerB = eight0(t => tiger(t, 2)); A.tigerS = eight0(t => tiger(t, .45)); A.ice = { idle: [girl(ICE, { f1: [0, 0], f2: [0, 0], a2: [34, 34], a1: [10, 30], wand: [-.5, -.85] }, 1.1), girl(ICE, { f1: [0, 0], f2: [0, 0], a2: [34, 34], a1: [10, 30], wand: [-.5, -.85], by: 1, sway: 1 }, 1.1)], cast: girl(ICE, { f1: [0, 0], f2: [0, 0], a2: [34, 34], a1: [34, 20], wand: [.6, -.8] }, 1.1), ouch: girl(ICE, { f1: [0, 0], f2: [0, 0], a1: [9, 20], a2: [37, 20], face: 'ouch', sway: -2 }, 1.1) };
+  A.gummies = [RAINBOW[0], RAINBOW[1], RAINBOW[2], RAINBOW[3], RAINBOW[4], RAINBOW[5]].map(c => [gummy(c, 0), gummy(c, 1)]); A.fish = [RAINBOW[4], RAINBOW[0], RAINBOW[1]].map(c => fish(c)); A.fishUp = A.fish.map(s => paint(20, 32, g => { g.translate(0, 32); g.rotate(-Math.PI / 2); g.drawImage(s, 0, 0); })); A.superFish = fish('#ff9fcb', 1.3, 1);
+  A.heartSword = sword(['#ff6f91', '#ffb5c8']); A.rainSword = sword(RAINBOW); A.swordFlat = [turned(A.heartSword), turned(A.rainSword)]; A.gun = blaster(); A.chest = [chest(0), chest(1)]; A.potions = [potion('#c77df0'), potion(['#8a8a98', '#ff6f91', '#8a8a98', '#6fc8f5', '#8a8a98', '#ffe066']), potion('#2a2438')]; A.flours = [flour(RAINBOW), flour(['#77778a', '#a0a0b0', '#c4c4d0'])]; A.bowl = bowl(); A.air = [airBalloon(RAINBOW), airBalloon(['#6fb8f5', '#ffffff', '#b48cf2', '#ffffff'])]; A.wand = magicWand(); A.hammer = hammer(); A.bottle = bottle(); A.iceBlock = iceBlock(); A.bricks = bricks();
+  A.ant = tiger(0, .12);
+  A.bigGhost = [0, .25, .5, .75].map(t => ghost(t, '#c9c4f5', {}, 3)); A.tinyQueen = [0, .25, .5, .75].map(t => ghost(t, '', { crown: 1, two: 1 }, .36)); A.castle2 = castle(['#ffe08a', '#9fd0ff', '#ffb0d4', '#ff8fbd', '#ffd24a'], 1.35); A.plank = {}; A.getPlank = w => A.plank[w] || (A.plank[w] = plank(w));
+  const sets = {}; // Made the first time somebody wears it
+  A.hero = (who, w) => { const k = [who, w.c, w.g, w.h].join(); return sets[k] || (sets[k] = heroSet(dressed(who, w))); };
+  A.portrait = (who, w) => { const k = [who, w.c, w.g, w.h].join(); return sets[k] ? sets[k].idle[0] : girl(dressed(who, w), still); };
   A.friend = [girl(FRIEND, { f1: [0, 0], f2: [0, 0], a1: [14, 34], a2: [33, 33] }), girl(FRIEND, { f1: [0, 0], f2: [0, 0], a1: [14, 34], a2: [35, 31], by: 1, sway: .8 })]; A.friendCheer = [girl(FRIEND, { f1: [0, 0], f2: [0, 0], a1: [10, 17], a2: [37, 16] }), girl(FRIEND, { f1: [0, 0], f2: [0, 0], a1: [8, 20], a2: [39, 19], by: 1, sway: 1 })];
   A.zombie = { walk: [0, 1, 2, 3].map(i => girl(ZOMBIE, runPose(i, 4, true))), dizzy: [girl(ZOMBIE, { f1: [16, 46], f2: [31, 46], a1: [13, 35], a2: [35, 35], face: 'ouch', by: 4 })], cheer: [girl(ZOMBIE, { ...still, a1: [10, 16], a2: [37, 15] }), girl(ZOMBIE, { ...still, a1: [8, 19], a2: [39, 18], by: 1 })] };
   const q = { f1: [0, 0], f2: [0, 0], a2: [34, 34], a1: [10, 30] };
   A.queen = { idle: [girl(QUEEN, { ...q, wand: [-.5, -.85] }, 1.4), girl(QUEEN, { ...q, wand: [-.5, -.85], by: 1, sway: 1 }, 1.4)], cast: [girl(QUEEN, { ...q, a1: [34, 20], wand: [.6, -.8], face: 'smile', sway: 2 }, 1.4)], ouch: [girl(QUEEN, { ...q, a1: [9, 20], a2: [37, 20], face: 'ouch', sway: -2 }, 1.4)] };
   A.uni = [0, 1, 2, 3, 4, 5, 6, 7].map(i => unicorn(i / 8));
   A.giant = [0, 1, 2, 3, 4, 5, 6, 7].map(i => unicorn(i / 8, { s: 1.75, rainbow: true }));
+  A.giant2 = [0, 1, 2, 3, 4, 5, 6, 7].map(i => unicorn(i / 8, { s: 1.25, rainbow: true })); // Two fit on one screen
   A.pets = {}; for (const k of ['bunny', 'puppy', 'kitten', 'squirrel', 'hedgehog', 'mouse', 'hamster', 'chick']) A.pets[k] = [pet(k, 0), pet(k, 1)];
   const eight = f => [0, 1, 2, 3, 4, 5, 6, 7].map(i => f(i / 8));
   A.cool = eight(t => unicorn(t, { rainbow: true, bands: ['#a46cf0', '#ff7fc0', '#6fdc9a', '#5fb4ff'] })); A.dog = eight(t => dog(t, true)); A.pup = [dog(0, false, .55), dog(.12, false, .55)]; A.pupBig = [dog(0, false), dog(.12, false)];
